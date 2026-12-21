@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+.idea/
+build/
+captures/
+.externalNativeBuild
+.cxx
+.DS_Store
+local.properties
+
+# Nunca se publica: firma, registros, capturas ni compilados
+firma/
+*.keystore
+*.jks
+*.apk
+*.log
+build_log.txt
+logcat*.txt
+pantalla*.png

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:padding="24dp">
+        <ImageView android:layout_width="96dp" android:layout_height="96dp" android:src="@drawable/ic_launcher_legacy" android:contentDescription="@null" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Datos Xtream de tu proveedor" android:textSize="22sp" android:textStyle="bold" android:layout_margin="16dp" />
+        <EditText android:id="@+id/host" android:layout_width="440dp" android:layout_height="52dp" android:background="@drawable/bg_field" android:paddingHorizontal="20dp" android:hint="Servidor (http://servidor:puerto)" android:inputType="textUri" android:importantForAutofill="no" />
+        <EditText android:id="@+id/user" android:layout_width="440dp" android:layout_height="52dp" android:layout_marginTop="12dp" android:background="@drawable/bg_field" android:paddingHorizontal="20dp" android:hint="Usuario" android:inputType="text" android:importantForAutofill="no" />
+        <EditText android:id="@+id/pass" android:layout_width="440dp" android:layout_height="52dp" android:layout_marginTop="12dp" android:background="@drawable/bg_field" android:paddingHorizontal="20dp" android:hint="Contraseña" android:inputType="textPassword" android:importantForAutofill="no" />
+        <Button android:id="@+id/login" style="@style/Btn" android:layout_width="440dp" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Entrar" />
+    </LinearLayout>
+</ScrollView>

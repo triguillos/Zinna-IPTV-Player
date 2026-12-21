@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingTop="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical">
+        <ImageButton android:id="@+id/back" style="@style/IconBtn" android:src="@drawable/ic_back" android:contentDescription="Volver" />
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:textSize="22sp" android:textStyle="bold" android:maxLines="1" />
+        <EditText android:id="@+id/search" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:background="@drawable/bg_field" android:drawableStart="@drawable/ic_search" android:drawablePadding="8dp" android:paddingHorizontal="16dp" android:hint="Buscar" android:inputType="text" android:imeOptions="actionSearch|flagNoExtractUi" android:importantForAutofill="no" android:textSize="16sp" />
+        <ImageButton android:id="@+id/reload" style="@style/IconBtn" android:src="@drawable/ic_refresh" android:contentDescription="Recargar" />
+    </LinearLayout>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+        <com.google.android.material.chip.ChipGroup android:id="@+id/folders" android:layout_width="wrap_content" android:layout_height="wrap_content" app:singleLine="true" app:singleSelection="true" app:selectionRequired="true" app:chipSpacingHorizontal="10dp">
+            <com.google.android.material.chip.Chip android:id="@+id/folder_all" style="@style/FolderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Todo" app:chipIcon="@drawable/ic_guide" />
+            <com.google.android.material.chip.Chip android:id="@+id/folder_fav" style="@style/FolderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Favoritos" app:chipIcon="@drawable/ic_heart" />
+            <com.google.android.material.chip.Chip android:id="@+id/folder_recent" style="@style/FolderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Vistos recientemente" app:chipIcon="@drawable/ic_history" />
+            <com.google.android.material.chip.Chip android:id="@+id/folder_down" style="@style/FolderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Descargas" app:chipIcon="@drawable/ic_download" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical">
+        <Spinner android:id="@+id/categories" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" />
+        <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="10dp" android:textColor="@color/muted" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="16dp" android:scrollbars="vertical" />
+        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:padding="32dp" android:textColor="@color/muted" android:textSize="17sp" />
+    </FrameLayout>
+</LinearLayout>

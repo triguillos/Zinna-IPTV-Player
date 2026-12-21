@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingTop="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical">
+        <ImageButton android:id="@+id/back" style="@style/IconBtn" android:src="@drawable/ic_back" android:contentDescription="Volver" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Configuración" android:textSize="22sp" android:textStyle="bold" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="8dp" android:paddingBottom="24dp">
+        <LinearLayout android:id="@+id/audio" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Audio por defecto" android:textSize="17sp" />
+            <TextView android:id="@+id/audio_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/subs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Subtítulos por defecto" android:textSize="17sp" />
+            <TextView android:id="@+id/subs_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/space" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Descargas" android:textSize="17sp" />
+            <TextView android:id="@+id/space_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/update" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Buscar actualizaciones" android:textSize="17sp" />
+            <TextView android:id="@+id/update_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/account" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cuenta" android:textSize="17sp" />
+            <TextView android:id="@+id/account_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+        </LinearLayout>
+      </LinearLayout>
+    </ScrollView>
+</LinearLayout>
