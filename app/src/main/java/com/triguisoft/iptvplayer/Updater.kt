@@ -49,20 +49,58 @@ object Updater {
         return null
     }
 
-    fun check(act: Activity, manual: Boolean) {
+    private var asking: Activity? = null // pantalla que tiene la pregunta abierta
+    @Volatile private var updating = false
+    private val busy get() = asking != null || updating
+    private var postponed = ""
+    private var postponedAt = 0L
+
+    /** Al abrir la app: avisa solo si hay algo nuevo, y reintenta si la red aún no estaba lista. */
+    fun checkOnOpen(act: Activity) {
+        if (busy) return
+        val main = android.os.Handler(act.mainLooper)
+        thread {
+            var rel: Release? = null
+            for (i in 0 until 3) {
+                try { rel = latest(); break } catch (e: Exception) { Thread.sleep(4000) }
+            }
+            val r = rel ?: return@thread
+            if (!newer(r.version, BuildConfig.VERSION_NAME)) return@thread
+            main.post {
+                val now = System.currentTimeMillis()
+                val a = App.front
+                when {
+                    busy || (r.version == postponed && now - postponedAt < 30 * 60_000) -> {}
+                    a == null || a.isFinishing -> App.checkPending = true // está viendo algo: se avisa al salir
+                    else -> offer(a, r)
+                }
+            }
+        }
+    }
+
+    private fun offer(act: Activity, rel: Release) {
+        asking = act
+        act.dialog().setTitle("Hay una versión nueva: ${rel.version}")
+            .setMessage((rel.notes.trim() + "\n\nTamaño: ${size(rel.bytes)}" +
+                if (Net.metered(act)) "\n\nOjo: esta conexión parece gastar datos del móvil." else "").trim())
+            .setPositiveButton("Actualizar") { _, _ -> start(act, rel) }
+            .setNegativeButton("Más tarde") { _, _ -> postponed = rel.version; postponedAt = System.currentTimeMillis() }
+            .setOnDismissListener { asking = null }.show()
+    }
+
+    /** Si la pantalla desaparece con la pregunta abierta (al girar la tablet), se vuelve a preguntar. */
+    fun onDestroyed(act: Activity) { if (asking === act) { asking = null; App.checkPending = true } }
+
+    fun check(act: Activity) {
         thread {
             val r = try { Result.success(latest()) } catch (e: Exception) { Result.failure(e) }
             act.runOnUiThread {
                 if (act.isDestroyed || act.isFinishing) return@runOnUiThread
                 val rel = r.getOrNull()
                 when {
-                    r.isFailure -> if (manual) act.toast("No se pudo comprobar. Revisa la conexión.")
-                    rel == null || !newer(rel.version, BuildConfig.VERSION_NAME) -> if (manual) act.toast("Ya tienes la última versión")
-                    else -> act.dialog().setTitle("Hay una versión nueva: ${rel.version}")
-                        .setMessage((rel.notes.trim() + "\n\nTamaño: ${size(rel.bytes)}" +
-                            if (Net.metered(act)) "\n\nOjo: esta conexión parece gastar datos del móvil." else "").trim())
-                        .setPositiveButton("Actualizar") { _, _ -> start(act, rel) }
-                        .setNegativeButton("Más tarde", null).show()
+                    r.isFailure -> act.toast("No se pudo comprobar. Revisa la conexión.")
+                    rel == null || !newer(rel.version, BuildConfig.VERSION_NAME) -> act.toast("Ya tienes la última versión")
+                    else -> offer(act, rel)
                 }
             }
         }
@@ -76,12 +114,13 @@ object Updater {
                     try {
                         act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${act.packageName}")))
                     } catch (e: Exception) { act.toast("Actívalo en Ajustes, dentro de Instalar aplicaciones desconocidas") }
-                    ask(act, rel)
+                    act.window.decorView.post { offer(act, rel) } // para cuando vuelva de los ajustes
                 }.setNegativeButton("Cancelar", null).show()
             return
         }
         val msg = act.dialog().setTitle("Actualizando").setMessage("Descargando…").setCancelable(false).show()
         val app = act.applicationContext
+        updating = true
         thread {
             val f = File(app.cacheDir, "actualizacion.apk")
             try {
@@ -110,13 +149,8 @@ object Updater {
                 act.runOnUiThread { if (!act.isDestroyed) msg.dismiss() }
             } catch (e: Exception) {
                 act.runOnUiThread { if (!act.isDestroyed) { msg.dismiss(); act.toast("No se pudo descargar la actualización. Inténtalo más tarde.") } }
-            } finally { f.delete() }
+            } finally { f.delete(); updating = false }
         }
-    }
-
-    private fun ask(act: Activity, rel: Release) {
-        act.dialog().setTitle("Actualizar a la versión ${rel.version}").setPositiveButton("Actualizar") { _, _ -> start(act, rel) }
-            .setNegativeButton("Más tarde", null).show()
     }
 
     private fun install(c: Context, f: File) {

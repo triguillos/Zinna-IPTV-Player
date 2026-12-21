@@ -44,7 +44,7 @@ class SettingsActivity : AppCompatActivity() {
         b.audio.setOnClickListener { choose("Audio por defecto", "audio", Prefs.audio(this), "El que venga en el vídeo") }
         b.subs.setOnClickListener { choose("Subtítulos por defecto", "subs", Prefs.subs(this), "Desactivados") }
         b.space.setOnClickListener { deleteAll() }
-        b.update.setOnClickListener { Updater.check(this, manual = true) }
+        b.update.setOnClickListener { Updater.check(this) }
         b.account.setOnClickListener { startActivity(Intent(this, LoginActivity::class.java)) }
     }
 

@@ -37,7 +37,6 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             val app = applicationContext
             thread { try { Xtream.refreshMaxConnections(app, account) } catch (e: Exception) { } }
-            Updater.check(this, manual = false)
         }
     }
 
