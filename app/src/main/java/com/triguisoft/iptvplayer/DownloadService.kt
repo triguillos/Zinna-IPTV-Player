@@ -31,9 +31,27 @@ class DownloadService : Service() {
         private const val CHANNEL = "descargas"
         private const val NOTE = 1
         private val lock = Object()
-        /** El reproductor lo activa si el proveedor solo admite una conexión a la vez. */
+        /** Se está viendo algo por internet: ninguna descarga usa la conexión, ni siquiera con las simultáneas activadas. */
         @Volatile var holdForPlayer = false
-            set(v) { field = v; synchronized(lock) { lock.notifyAll() } }
+            private set
+        private val connections = java.util.Collections.synchronizedSet(HashSet<HttpURLConnection>())
+        private var lastEnd = -60_000L // cuándo se cerró la última conexión de descarga
+
+        /** El reproductor avisa al empezar y al dejar de ver algo por internet. */
+        fun playerOnline(c: Context, on: Boolean) {
+            if (holdForPlayer == on) return
+            synchronized(lock) {
+                holdForPlayer = on
+                if (!on) nextAt = maxOf(nextAt, now() + maxOf(gapMs(c), 10_000)) // también se descansa después del vídeo
+                lock.notifyAll()
+            }
+            // Cierra ya las conexiones abiertas, aunque estén atascadas esperando datos
+            if (on) { val open = synchronized(connections) { connections.toList() }; thread { open.forEach { try { it.disconnect() } catch (e: Exception) { } } } }
+        }
+
+        /** Milisegundos que debe esperar un vídeo para no pisar una descarga recién cerrada; null si aún se está cerrando. */
+        fun playerWait(): Long? = synchronized(lock) { if (active.isNotEmpty()) null else maxOf(0L, lastEnd + 10_000 - now()) }
+
         private const val MAX_PARALLEL = 3
         private val active = HashSet<String>() // descargas en marcha
         private val failures = HashMap<String, Int>()
@@ -160,7 +178,7 @@ class DownloadService : Service() {
             // El descanso y la reserva se miran juntos, para que nunca se cuele una segunda conexión
             val left = synchronized(lock) {
                 val l = nextAt - now()
-                when { l > 0 -> l; active.size >= limit() -> 1000L; active.add(k) -> 0L; else -> -1L }
+                when { holdForPlayer -> -1L; l > 0 -> l; active.size >= limit() -> 1000L; active.add(k) -> 0L; else -> -1L }
             }
             if (left < 0) continue
             if (left > 0) { if (quiet) show("Siguiente descarga en ${left / 1000 + 1} s"); power.acquire(5000); pause(minOf(left, 1000)); continue }
@@ -179,6 +197,10 @@ class DownloadService : Service() {
             } catch (e: Removed) {
                 store.partFile(job).delete()
             } catch (e: Exception) {
+                if (holdForPlayer) { // la ha cerrado el reproductor, no es un fallo
+                    store.advance(job, store.partFile(job).length(), store.state(job).total, Dl.QUEUED)
+                    continue
+                }
                 android.util.Log.w("descargas", "fallo: ${e.javaClass.simpleName} en ${e.stackTrace.firstOrNull { "iptvplayer" in it.className }?.lineNumber}")
                 val now = store.partFile(job).length()
                 val total = store.state(job).total
@@ -200,7 +222,7 @@ class DownloadService : Service() {
                 }
             } finally {
                 progress.remove(k)
-                synchronized(lock) { nextAt = maxOf(nextAt, now() + wait); active.remove(k); lock.notifyAll() }
+                synchronized(lock) { nextAt = maxOf(nextAt, now() + wait); lastEnd = now(); active.remove(k); lock.notifyAll() }
                 if (power.isHeld) power.release()
                 if (wifi.isHeld) wifi.release()
             }
@@ -219,9 +241,15 @@ class DownloadService : Service() {
         // Sin esto, la conexión queda abierta unos minutos tras acabar y el proveedor la cuenta como otro dispositivo
         c.setRequestProperty("Connection", "close")
         if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
-        try { c.responseCode } catch (e: IOException) { c.disconnect(); throw e }
+        connections.add(c)
+        try {
+            if (holdForPlayer) throw Paused()
+            c.responseCode
+        } catch (e: Exception) { close(c); throw e }
         return c
     }
+
+    private fun close(c: HttpURLConnection) { connections.remove(c); c.disconnect() }
 
     private fun connect(start: String, from: Long): HttpURLConnection {
         var url = URL(start)
@@ -230,7 +258,7 @@ class DownloadService : Service() {
             val c = try { request(url, from) } catch (e: SocketTimeoutException) { throw e } catch (e: IOException) { request(url, from) }
             if (c.responseCode !in 300..399) return c
             url = URL(url, c.getHeaderField("Location") ?: throw Exception("redirección vacía"))
-            c.disconnect()
+            close(c)
         }
         throw Exception("demasiadas redirecciones")
     }
@@ -244,7 +272,7 @@ class DownloadService : Service() {
             val known = store.state(m).total
             if (have > 0 && c.responseCode == 416) {
                 if (known == have) { finish(m, have); return }
-                c.disconnect(); part.delete(); have = 0
+                close(c); part.delete(); have = 0
                 c = connect(Xtream.url(account, m), 0)
             }
             val code = c.responseCode
@@ -299,7 +327,7 @@ class DownloadService : Service() {
             if (isNotice(account, m, part)) { part.delete(); throw Notice() }
             finish(m, got)
         } finally {
-            c.disconnect()
+            close(c)
         }
     }
 

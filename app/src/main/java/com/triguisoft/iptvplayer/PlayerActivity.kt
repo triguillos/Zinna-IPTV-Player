@@ -147,17 +147,25 @@ class PlayerActivity : AppCompatActivity() {
             return
         }
         info("Conectando…")
-        // Con una sola conexión permitida, la descarga cede el sitio al vídeo
-        val hold = local == null && Xtream.maxConnections(this) <= 1
-        val wait = hold && DownloadService.transferring
-        DownloadService.holdForPlayer = hold
+        // Nunca dos conexiones a la vez: la descarga cede el sitio al vídeo
+        DownloadService.playerOnline(this, local == null)
         handler.removeCallbacks(begin)
-        handler.postDelayed(begin, if (wait) 1500 else 0)
+        handler.post(begin)
         showOverlay()
     }
 
     private fun begin() {
         if (!started) return
+        if (local == null) {
+            // Si había una descarga en marcha, se espera a que cierre y un poco más, para que el proveedor no vea dos dispositivos
+            val wait = DownloadService.playerWait()
+            if (wait == null || wait > 0) {
+                info("Pausando la descarga para no usar dos conexiones" + if (wait != null) "\nEl vídeo empieza en ${wait / 1000 + 1} s" else "…")
+                handler.postDelayed(begin, 500)
+                return
+            }
+            info("Conectando…")
+        }
         val f = local
         val v = if (f != null) VlcMedia(libVlc, f.path) else VlcMedia(libVlc, Uri.parse(Xtream.url(account!!, media)))
         v.setHWDecoderEnabled(true, false)
@@ -182,7 +190,7 @@ class PlayerActivity : AppCompatActivity() {
         resumeAt = position
         player.stop()
         player.detachViews()
-        DownloadService.holdForPlayer = false
+        DownloadService.playerOnline(this, false)
     }
 
     override fun onDestroy() {

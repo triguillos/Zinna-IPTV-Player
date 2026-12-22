@@ -19,8 +19,8 @@ android {
         applicationId = "com.triguisoft.iptvplayer"
         minSdk = 24
         targetSdk = 33
-        versionCode = 203
-        versionName = "2.1.0"
+        versionCode = 204
+        versionName = "2.1.1"
         // Repositorio donde la app busca versiones nuevas
         buildConfigField("String", "UPDATE_REPO", "\"${project.findProperty("updateRepo")}\"")
         buildConfigField("String", "UPDATE_API", "\"${project.findProperty("updateApi")}\"")

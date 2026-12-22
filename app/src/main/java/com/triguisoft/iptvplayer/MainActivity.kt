@@ -6,7 +6,6 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.triguisoft.iptvplayer.databinding.ActivityHomeBinding
-import kotlin.concurrent.thread
 
 /** Pantalla de inicio. */
 class MainActivity : AppCompatActivity() {
@@ -33,10 +32,6 @@ class MainActivity : AppCompatActivity() {
         if (Store.get(this).hasPending()) {
             DownloadService.start(this)
             if (savedInstanceState == null) Downloads.askMetered(this)
-        }
-        if (savedInstanceState == null) {
-            val app = applicationContext
-            thread { try { Xtream.refreshMaxConnections(app, account) } catch (e: Exception) { } }
         }
     }
 

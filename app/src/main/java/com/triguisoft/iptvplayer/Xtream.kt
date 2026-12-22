@@ -46,19 +46,7 @@ object Xtream {
 
     fun save(ctx: Context, a: Account) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("host", a.host).putString("user", a.user).putString("pass", a.pass)
-            .remove("max_connections").apply()
-    }
-
-    /** Conexiones simultáneas que permite el proveedor (1 si no se sabe). */
-    fun maxConnections(ctx: Context) =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("max_connections", 1)
-
-    fun refreshMaxConnections(ctx: Context, a: Account) {
-        val info = JSONObject(get("${a.host}/player_api.php?username=${enc(a.user)}&password=${enc(a.pass)}"))
-            .optJSONObject("user_info") ?: return
-        val n = info.optString("max_connections").toIntOrNull() ?: return
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("max_connections", n).apply()
+            .putString("host", a.host).putString("user", a.user).putString("pass", a.pass).apply()
     }
 
     /** Acepta "servidor:puerto", "http://servidor:puerto/" o incluso un enlace get.php completo. */
