@@ -14,6 +14,21 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Subtítulos por defecto" android:textSize="17sp" />
             <TextView android:id="@+id/subs_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/gap" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:paddingStart="20dp" android:paddingEnd="12dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Descanso entre descargas" android:textSize="17sp" />
+                <TextView android:id="@+id/gap_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+            </LinearLayout>
+            <Button android:id="@+id/gap_less" style="@style/Btn" android:layout_width="64dp" android:layout_height="wrap_content" android:text="−" android:contentDescription="Menos descanso" />
+            <Button android:id="@+id/gap_more" style="@style/Btn" android:layout_width="64dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:text="+" android:contentDescription="Más descanso" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/parallel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:paddingHorizontal="20dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Descargas simultáneas" android:textSize="17sp" />
+                <TextView android:id="@+id/parallel_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />
+            </LinearLayout>
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/parallel_switch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="false" android:focusable="false" android:contentDescription="Descargas simultáneas" />
+        </LinearLayout>
         <LinearLayout android:id="@+id/space" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="72dp" android:background="@drawable/bg_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Descargas" android:textSize="17sp" />
             <TextView android:id="@+id/space_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="15sp" />

@@ -118,8 +118,10 @@ class Store private constructor(private val ctx: Context) : SQLiteOpenHelper(ctx
         file(m).delete(); partFile(m).delete()
     }
 
-    fun nextQueued(): Media? = query("dl IN (1,2)", emptyList(), "ORDER BY dl_at, season, num LIMIT 1").firstOrNull()?.first
-    fun hasPending() = nextQueued() != null
+    /** En orden de petición: lo primero que se pide es lo primero que se descarga. */
+    fun queued(): List<Media> = query("dl IN (1,2)", emptyList(), "ORDER BY dl_at, season, num").map { it.first }
+    fun hasPending() = queued().isNotEmpty()
+    fun find(kind: String, id: Long) = query("kind=? AND id=?", listOf(kind, id)).firstOrNull()?.first
     fun setDl(m: Media, s: Dl, error: String = "") = update(m, values("dl" to s.ordinal, "error" to error))
 
     /** Cambia el estado solo si la descarga sigue en marcha; false si se ha borrado mientras tanto. */

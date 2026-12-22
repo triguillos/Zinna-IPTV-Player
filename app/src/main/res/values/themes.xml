@@ -24,6 +24,7 @@
         <item name="shapeAppearanceMediumComponent">@style/DialogoForma</item>
         <item name="buttonBarPositiveButtonStyle">@style/DialogoBoton</item>
         <item name="buttonBarNegativeButtonStyle">@style/DialogoBoton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/DialogoBoton</item>
     </style>
     <style name="DialogoForma" parent="">
         <item name="cornerFamily">rounded</item>

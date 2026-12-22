@@ -20,6 +20,26 @@ fun Context.detail(m: Media) = startActivity(Intent(this, DetailActivity::class.
 @Suppress("DEPRECATION")
 fun Intent.media() = getSerializableExtra("media") as Media
 
+/** Descarga vista casi hasta el final sin haber podido preguntar si se borra. */
+object Pending {
+    private fun p(c: Context) = c.getSharedPreferences("pendiente", Context.MODE_PRIVATE)
+    fun set(c: Context, m: Media) = p(c).edit().putString("kind", m.kind.name).putLong("id", m.id).apply()
+    fun clear(c: Context) = p(c).edit().clear().apply()
+
+    fun ask(a: Activity) {
+        val store = Store.get(a)
+        val m = store.find(p(a).getString("kind", null) ?: return, p(a).getLong("id", 0))
+        clear(a)
+        val s = store.state(m ?: return)
+        if (store.localFile(m) == null) return
+        a.dialog().setTitle("¿Eliminar la descarga?")
+            .setMessage("Dejaste «${m.fullTitle}» casi al final, a falta de ${clock(s.dur - s.pos)}.\nSi la eliminas, liberas ${size(s.bytes)}.")
+            .setPositiveButton("Eliminar") { _, _ -> store.setWatched(m, true); store.removeDownload(m); (a as? MainActivity)?.refresh() }
+            .setNegativeButton("Conservar") { _, _ -> store.setWatched(m, true); (a as? MainActivity)?.refresh() }
+            .setNeutralButton("Aún no he terminado", null).setCancelable(false).show()
+    }
+}
+
 object Downloads {
     fun add(a: Activity, items: List<Media>) {
         val store = Store.get(a)
@@ -67,7 +87,8 @@ object Downloads {
 
     fun label(c: Context, s: State) = when (s.dl) {
         Dl.NONE -> ""
-        Dl.QUEUED -> (if (s.bytes > 0) "En pausa · ${s.dlPercent} %" else "En cola") + if (Net.canDownload(c)) "" else " · esperando WiFi"
+        Dl.QUEUED -> (if (s.bytes > 0) "En pausa · ${s.dlPercent} %" else "En cola") +
+            DownloadService.waitReason(c).let { if (it.isEmpty()) "" else " · $it" }
         Dl.RUNNING -> "Descargando ${s.dlPercent} %"
         Dl.DONE -> "Descargado · ${size(s.bytes)}"
         Dl.ERROR -> s.error

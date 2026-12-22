@@ -11,6 +11,11 @@ object Prefs {
     private fun p(c: Context) = c.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
     fun audio(c: Context) = p(c).getString("audio", "es")!!
     fun subs(c: Context) = p(c).getString("subs", "")!!
+    /** Segundos de descanso entre descargas, de 10 en 10. */
+    fun gap(c: Context) = p(c).getInt("descanso", 10)
+    fun setGap(c: Context, s: Int) = p(c).edit().putInt("descanso", s.coerceIn(10, 300)).apply()
+    fun parallel(c: Context) = p(c).getBoolean("simultaneas", false)
+    fun setParallel(c: Context, on: Boolean) = p(c).edit().putBoolean("simultaneas", on).apply()
     fun set(c: Context, k: String, v: String) = p(c).edit().putString(k, v).apply()
 
     val names = mapOf("es" to "Español", "en" to "Inglés", "fr" to "Francés", "it" to "Italiano", "de" to "Alemán", "pt" to "Portugués")
@@ -43,6 +48,15 @@ class SettingsActivity : AppCompatActivity() {
         b.back.setOnClickListener { finish() }
         b.audio.setOnClickListener { choose("Audio por defecto", "audio", Prefs.audio(this), "El que venga en el vídeo") }
         b.subs.setOnClickListener { choose("Subtítulos por defecto", "subs", Prefs.subs(this), "Desactivados") }
+        b.gapLess.setOnClickListener { Prefs.setGap(this, Prefs.gap(this) - 10); applyDownloads() }
+        b.gapMore.setOnClickListener { Prefs.setGap(this, Prefs.gap(this) + 10); applyDownloads() }
+        b.parallel.setOnClickListener {
+            if (Prefs.parallel(this)) { Prefs.setParallel(this, false); applyDownloads() }
+            else dialog().setTitle("¿Activar las descargas simultáneas?")
+                .setMessage("Muchos servicios de IPTV solo permiten una conexión a la vez. Descargar varias cosas al mismo tiempo puede suponer riesgo de baneo.\n\n¿Quieres activarlas?")
+                .setPositiveButton("Sí") { _, _ -> Prefs.setParallel(this, true); applyDownloads() }
+                .setNegativeButton("No", null).show()
+        }
         b.space.setOnClickListener { deleteAll() }
         b.update.setOnClickListener { Updater.check(this) }
         b.account.setOnClickListener { startActivity(Intent(this, LoginActivity::class.java)) }
@@ -50,7 +64,21 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); refresh() }
 
+    private fun applyDownloads() { DownloadService.settingsChanged(this); refresh() }
+
     private fun refresh() {
+        val parallel = Prefs.parallel(this)
+        val gap = Prefs.gap(this)
+        b.parallelSwitch.isChecked = parallel
+        b.parallelValue.text = if (parallel) "Activadas, hasta 3 a la vez. Riesgo de baneo en muchos servicios." else "Desactivadas: se descarga de una en una, por orden"
+        b.gap.alpha = if (parallel) 0.4f else 1f
+        b.gapLess.isEnabled = !parallel && gap > 10
+        b.gapMore.isEnabled = !parallel && gap < 300
+        b.gapValue.text = when {
+            parallel -> "No se aplica con las descargas simultáneas"
+            gap < 60 -> "$gap segundos"
+            else -> "${gap / 60} min" + if (gap % 60 > 0) " ${gap % 60} s" else ""
+        }
         val store = Store.get(this)
         b.audioValue.text = Prefs.names[Prefs.audio(this)] ?: "El que venga en el vídeo"
         b.subsValue.text = Prefs.names[Prefs.subs(this)] ?: "Desactivados"

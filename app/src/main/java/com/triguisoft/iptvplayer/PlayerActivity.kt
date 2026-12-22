@@ -115,6 +115,7 @@ class PlayerActivity : AppCompatActivity() {
     /** Deja listo un contenido, sin arrancarlo todavía. */
     private fun prepare(m: Media, restart: Boolean) {
         media = m
+        Pending.clear(this)
         local = if (vod) store.localFile(m) else null
         val s = store.state(m)
         resumeAt = if (vod && !restart && s.resumable) s.pos else 0L
@@ -130,6 +131,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         started = true
+        Pending.clear(this)
         player.attachViews(b.video, null, false, false)
         if (!ended) start()
     }
@@ -173,6 +175,10 @@ class PlayerActivity : AppCompatActivity() {
         started = false
         handler.removeCallbacks(begin)
         save(force = true)
+        // Se ha salido en los créditos sin pasar por la pregunta (botón de inicio, ventana flotante cerrada…): se hará al volver a la app
+        if (vod && !ended && inCredits()) {
+            if (local != null) Pending.set(this, media) else if (nearEnd()) store.progress(media, position, length, true)
+        }
         resumeAt = position
         player.stop()
         player.detachViews()
@@ -226,46 +232,61 @@ class PlayerActivity : AppCompatActivity() {
     private fun nearEnd(): Boolean =
         if (length > 0) position >= length * 0.94 || length - position < 15_000 else position > 60_000
 
+    /** Quedan los créditos, más o menos: últimos 2 minutos y medio de un episodio u 8 de una película. */
+    private fun inCredits(): Boolean {
+        if (length <= 0) return false
+        val margin = if (media.kind == Kind.MOVIE) maxOf(8 * 60_000L, length * 7 / 100) else maxOf(150_000L, length * 6 / 100)
+        return length - position <= minOf(margin, length / 5)
+    }
+
     private fun save(force: Boolean) {
         if (!vod || ended || position < 5000) return
         val now = System.currentTimeMillis()
         if (!force && now - lastSave < 5000) return
         lastSave = now
-        store.progress(media, position, length, length > 0 && nearEnd())
+        store.progress(media, position, length, length > 0 && length - position < 15_000)
     }
 
     // ---- Al terminar
 
     private fun leave() {
-        if (vod && !ended && length > 0 && nearEnd()) { player.pause(); finished() } else finish()
+        if (vod && !ended && inCredits()) { player.pause(); finished(early = length - position > 15_000) } else finish()
     }
 
-    private fun finished() {
+    /** early: se ha cerrado durante los créditos, así que cabe la posibilidad de que no haya terminado. */
+    private fun finished(early: Boolean = false) {
         if (ended) return
-        store.progress(media, position, length, true)
+        store.progress(media, position, length, !early)
         ended = true
         b.info.visibility = View.GONE
-        if (inPip) { askWhenBack = true; info("Fin") } else askDelete()
+        if (inPip) { askWhenBack = true; info("Fin") } else askDelete(early)
     }
 
-    private fun askDelete() {
+    private fun askDelete(early: Boolean = false) {
         val f = local
-        if (f == null || !f.exists()) { askNext(); return }
+        if (f == null || !f.exists()) { askNext(early); return }
         openDialog = dialog().setTitle("¿Eliminar la descarga?")
-            .setMessage("Ya has terminado de ver «${media.fullTitle}».\nSi la eliminas, liberas ${size(f.length())}.")
-            .setPositiveButton("Eliminar") { _, _ -> player.stop(); store.removeDownload(media); askNext() }
-            .setNegativeButton("Conservar") { _, _ -> askNext() }
+            .setMessage((if (early) "Quedaban ${clock(length - position)} de «${media.fullTitle}»." else "Ya has terminado de ver «${media.fullTitle}».") +
+                "\nSi la eliminas, liberas ${size(f.length())}.")
+            .setPositiveButton("Eliminar") { _, _ -> player.stop(); store.setWatched(media, true); store.removeDownload(media); askNext() }
+            .setNegativeButton("Conservar") { _, _ -> store.setWatched(media, true); askNext() }
+            .apply { if (early) setNeutralButton("Aún no he terminado") { _, _ -> finish() } }
             .setCancelable(false).show()
     }
 
-    private fun askNext() {
+    private fun askNext(early: Boolean = false) {
         val n = nextEpisode()
-        if (n == null) { finish(); return }
-        openDialog = dialog().setTitle("¿Ver el siguiente episodio?")
-            .setMessage(n.name + if (store.localFile(n) != null) "\n\nEstá descargado: no gasta datos." else "\n\nNo está descargado: se verá por internet.")
-            .setPositiveButton("Ver siguiente") { _, _ -> prepare(n, restart = true); start() }
-            .setNegativeButton("Ahora no") { _, _ -> finish() }
-            .setCancelable(false).show()
+        val d = dialog().setCancelable(false)
+        if (early) d.setNeutralButton("Aún no he terminado") { _, _ -> finish() }
+        openDialog = when {
+            n != null -> d.setTitle("¿Ver el siguiente episodio?")
+                .setMessage(n.name + if (store.localFile(n) != null) "\n\nEstá descargado: no gasta datos." else "\n\nNo está descargado: se verá por internet.")
+                .setPositiveButton("Ver siguiente") { _, _ -> store.setWatched(media, true); prepare(n, restart = true); start() }
+                .setNegativeButton("Ahora no") { _, _ -> store.setWatched(media, true); finish() }.show()
+            early -> d.setTitle("¿Has terminado de verlo?").setMessage("Quedaban ${clock(length - position)} de «${media.fullTitle}».")
+                .setPositiveButton("Sí, marcar como visto") { _, _ -> store.setWatched(media, true); finish() }.show()
+            else -> { finish(); return }
+        }
     }
 
     private fun nextEpisode(): Media? {

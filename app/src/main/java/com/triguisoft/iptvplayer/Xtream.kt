@@ -141,6 +141,30 @@ object Xtream {
         } catch (e: Exception) { null }
     }
 
+    /** Duración que anuncia el proveedor, en segundos; 0 si no la da. */
+    fun expectedSeconds(ctx: Context, a: Account, m: Media): Long = try {
+        val owner = if (m.kind == Kind.EPISODE) Media(Kind.SERIES, m.seriesId, m.seriesName) else m
+        val f = infoFile(ctx, a, owner.kind, owner.id)
+        if (!f.exists()) loadInfo(ctx, a, owner)
+        val root = JSONObject(f.readText())
+        fun secs(i: JSONObject?): Long {
+            if (i == null) return 0
+            i.str("duration_secs").toDoubleOrNull()?.toLong()?.takeIf { it > 0 }?.let { return it }
+            val p = i.str("duration").split(":").map { it.toLongOrNull() ?: return 0 }
+            return if (p.size == 3) p[0] * 3600 + p[1] * 60 + p[2] else 0
+        }
+        if (m.kind != Kind.EPISODE) secs(root.optJSONObject("info")) else {
+            val eps = root.opt("episodes")
+            val seasons = when (eps) {
+                is JSONObject -> eps.keys().asSequence().map { eps.optJSONArray(it) }.toList()
+                is JSONArray -> (0 until eps.length()).map { eps.optJSONArray(it) }
+                else -> emptyList()
+            }
+            seasons.filterNotNull().flatMap { s -> (0 until s.length()).mapNotNull { s.optJSONObject(it) } }
+                .firstOrNull { it.str("id") == m.id.toString() }.let { secs(it?.optJSONObject("info")) }
+        }
+    } catch (e: Exception) { 0 }
+
     private fun episodes(root: JSONObject, series: Media): List<Media> {
         val result = ArrayList<Media>()
         fun addSeason(eps: JSONArray, seasonKey: Int) {

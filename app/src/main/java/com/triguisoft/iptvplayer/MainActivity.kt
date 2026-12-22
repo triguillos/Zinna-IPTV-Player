@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         if (::b.isInitialized) refresh()
     }
 
-    private fun refresh() {
+    fun refresh() {
         val list = Store.get(this).continueWatching()
         adapter.set(list.map { it.first }, list.associate { it.first.id to it.second }) { m, s ->
             if (m.kind == Kind.EPISODE) m.name else "Quedan ${clock(s.dur - s.pos)}"

@@ -26,6 +26,7 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
     override fun onActivityResumed(a: Activity) {
         if (a is PlayerActivity || a is LoginActivity) return
         front = a
+        a.window.decorView.post { if (front === a && !a.isFinishing) Pending.ask(a) }
         // Tras el arranque: si la pantalla se cierra enseguida (falta la cuenta), espera a la siguiente
         a.window.decorView.post { if (checkPending && front === a && !a.isFinishing) { checkPending = false; Updater.checkOnOpen(a) } }
     }
